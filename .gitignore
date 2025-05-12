@@ -14,4 +14,58 @@ target/
 #  be found at https://github.com/github/gitignore/blob/main/Global/JetBrains.gitignore
 #  and can be added to the global gitignore or merged into this file.  For a more nuclear
 #  option (not recommended) you can uncomment the following to ignore the entire idea folder.
-#.idea/
+.idea/
+
+# By Default, Ignore any .*, except .gitignore
+.*
+!.gitignore
+
+# Allows cargo config (for cargo envs)
+!.cargo/
+
+# Allows .env (for early developmment)
+!.env
+
+# Allow vscode
+# !.vscode
+
+# By default
+_*
+
+# --- Rust
+target/
+Cargo.lock
+# '_' in src dir, ok.
+!src/**/_*
+
+
+# nodejs accept test
+!.mocharc.yaml
+
+# --- Safety net
+dist/
+out/
+__pycache__/
+node_modules/
+npm-debug.log
+report.*.json
+
+*.lock
+
+*.parquet
+*.map
+*.zip
+*.gz
+*.tar
+*.tgz
+
+# videos
+*.mov
+*.mp4
+
+# images
+*.icns
+*.ico
+*.jpeg
+*.jpg
+*.png
