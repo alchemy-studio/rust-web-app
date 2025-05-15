@@ -3,7 +3,7 @@ Rust Axum Production Coding
 
 ## Runing the app
 ```bash
-cargo watch -q -c -w src/ -x run
+cargo watch -q -c -w src/ -w .cargo/ -x run
 ```
 
 ### Runing the tests

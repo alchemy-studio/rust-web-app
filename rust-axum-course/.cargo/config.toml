@@ -1,0 +1,9 @@
+# Cargo配置文件
+# 参考文档: https://doc.rust-lang.org/cargo/reference/config.html
+
+# 为所有 `cargo ...` 命令设置的环境变量
+[env]
+
+# 限制跟踪范围，过滤掉外部库的跟踪信息
+# 只会显示你项目中的debug及以上级别的日志，而不会显示其他依赖库的日志
+RUST_LOG="rust_web_app=debug"
