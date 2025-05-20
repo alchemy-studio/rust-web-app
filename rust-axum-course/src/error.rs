@@ -15,6 +15,9 @@ pub enum Error {
 	AuthFailTokenWrongFormat,
 	AuthFailCtxNotInRequestExt,
 
+	// -- Config
+	ConfigMissingEnv(&'static str),
+
 	// -- Model errors.
 	TicketDeleteFailIdNotFound { id: u64 },
 }

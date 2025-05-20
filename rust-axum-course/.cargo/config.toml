@@ -7,3 +7,16 @@
 # 限制跟踪范围，过滤掉外部库的跟踪信息
 # 只会显示你项目中的debug及以上级别的日志，而不会显示其他依赖库的日志
 RUST_LOG="rust_web_app=debug"
+
+# -- Service Enviroment Variables
+# -- 服务环境变量配置
+# IMPORTANT:
+#   For cargo commands only.
+#   For deployed env, should be managed by container 
+#   (e.g., Kubernets).
+
+## -- ConfigMap
+
+# This will be relative to Cargo.toml
+# In deployed images, probably use absolute path.
+SERVICE_WEB_FOLDER="web-folder/"

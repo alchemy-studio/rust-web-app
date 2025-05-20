@@ -1,4 +1,5 @@
 pub use self::error::{Error, Result};
+pub use config::config;
 
 use crate::ctx::Ctx;
 use crate::log::log_request;
@@ -20,6 +21,7 @@ use tracing_subscriber::EnvFilter;
 use tracing::info;
 use tracing::debug;
 
+mod config;
 mod ctx;
 mod error;
 mod log;
@@ -101,7 +103,7 @@ async fn main_response_mapper(
 		log_request(uuid, req_method, uri, ctx, service_error, client_error).await;
 
 	debug!("\n");
-	
+
 	error_response.unwrap_or(res)
 }
 
