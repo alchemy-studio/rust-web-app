@@ -36,7 +36,10 @@ async fn main() -> Result<()> {
 	tracing_subscriber::fmt()
 		.without_time() // For early local development
 		.with_target(false)
-		.with_env_filter(EnvFilter::from_default_env())
+		.with_env_filter(
+			EnvFilter::try_from_default_env()
+				.unwrap_or_else(|_| EnvFilter::new("info"))
+		)
 		.init();
 
 	// -- FOR DEV ONLY

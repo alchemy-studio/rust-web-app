@@ -8,36 +8,49 @@ use std::fs;
 type Db = Pool<Postgres>;
 
 // NOTE: Hardcode to prevent deplpyed system ds update.
-const PG_DEV_POSTGRES_URL: &str = "postgres://postgres:welcome@localhos/postgres";
+const PG_DEV_POSTGRES_URL: &str = "postgres://postgres:welcome@localhost/postgres";
 const PG_DEV_APP_URL: &str = "postgres://app_user:dev_only_pwd@localhost/app_db";
 
 // sql files
 const SQL_RECREATE_DB: &str = "sql/dev_initial/00-recreate-db.sql";
-const SQL_DR: &str = "sql/dev_initial/";
+const SQL_DIR: &str = "sql/dev_initial/";
 
-pub async fn init_dev_db() -> Result<(), Box<dyn std::error::Error>>{
+pub async fn init_dev_db() -> Result<(), Box<dyn std::error::Error>> {
+    info!("{:<12} - init_dev_db()", "FOR-DEV-ONLY");
+    
     // -- Create the app_db/app_user with the postgres user.
     {
         let root_db = new_db_pool(PG_DEV_POSTGRES_URL).await?;
+        info!("{:<12} - Executing recreate db script", "FOR-DEV-ONLY");
         pexec(&root_db, SQL_RECREATE_DB).await?;
     }
 
     // -- Get sql files.
-    let mut paths: Vec<PathBuf> = fs::read_dir(SQL_DR)?
+    let mut paths: Vec<PathBuf> = fs::read_dir(SQL_DIR)?
         .filter_map(|entry| entry.ok().map(|e| e.path()))
         .collect();
 
     paths.sort();
+    info!("{:<12} - Found {} files in {}", "FOR-DEV-ONLY", paths.len(), SQL_DIR);
 
     // -- SQL Execute each file
     let app_db = new_db_pool(PG_DEV_APP_URL).await?;
     for path in paths {
-        if let Some(path) = path.to_str() {
-            let path = path.replace("\\", "/"); // for windows.
+        if let Some(path_str) = path.to_str() {
+            let path_str = path_str.replace("\\", "/"); // for windows.
+            info!("{:<12} - Processing file: {}", "FOR-DEV-ONLY", path_str);
 
             // Only take the .sql and skip the SQL_RECREATE_DB.
-            if path.ends_with(".sql") && path != SQL_RECREATE_DB {
-                pexec(&app_db, &path).await?;
+            if path_str.ends_with(".sql") && path_str != SQL_RECREATE_DB {
+                match pexec(&app_db, &path_str).await {
+                    Ok(_) => info!("{:<12} - Successfully executed: {}", "FOR-DEV-ONLY", path_str),
+                    Err(e) => {
+                        eprintln!("Error executing {}: {}", path_str, e);
+                        return Err(e.into());
+                    }
+                }
+            } else {
+                info!("{:<12} - Skipping file: {}", "FOR-DEV-ONLY", path_str);
             }
         }
     }
@@ -46,7 +59,6 @@ pub async fn init_dev_db() -> Result<(), Box<dyn std::error::Error>>{
 }
 
 async fn pexec(db: &Db, file: &str) -> Result<(), sqlx::Error> {
-
     info!("{:<12} - pexec: {file}", "FOR-DEV-ONLY");
 
     // -- Read the file
@@ -56,7 +68,10 @@ async fn pexec(db: &Db, file: &str) -> Result<(), sqlx::Error> {
     let sqls: Vec<&str> = content.split(";").collect();
 
     for sql in sqls {
-        sqlx::query(sql).execute(db).await?;
+        let sql = sql.trim();
+        if !sql.is_empty() {
+            sqlx::query(sql).execute(db).await?;
+        }
     }
 
     Ok(())
@@ -66,6 +81,6 @@ async fn new_db_pool(db_con_url: &str) -> Result<Db, sqlx::Error> {
     PgPoolOptions::new()
         .max_connections(1)
         .acquire_timeout(Duration::from_millis(500))
-       .connect(db_con_url)
-       .await
+        .connect(db_con_url)
+        .await
 }
