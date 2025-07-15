@@ -16,18 +16,18 @@ async fn api_login(
 ) -> Result<Json<Value>> {
 	debug!(" {:<12} - api_login", "HANDLER");
 
-	// TODO: Implement real db/auth logic.
+	// TODO: 实现真实的数据库/认证逻辑。
 	if payload.username != "demo1" || payload.pwd != "welcome" {
 		return Err(Error::LoginFail);
 	}
 
-	// FIXME: Implement real auth-token generation/signature.
+	// FIXME: 实现真实的认证令牌生成/签名。
 	let mut cookie = Cookie::new(web::AUTH_TOKEN, "user-1.exp.sign");
 	cookie.set_http_only(true);
 	cookie.set_path("/");
 	cookies.add(cookie);
 
-	// Create the success body.
+	// 创建成功响应体。
 	let body = Json(json!({
 		"result": {
 			"success": true

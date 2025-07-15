@@ -10,19 +10,19 @@ pub type Result<T> = core::result::Result<T, Error>;
 pub enum Error {
 	LoginFail,
 
-	// -- Auth errors.
+	// -- 认证错误。
 	AuthFailNoAuthTokenCookie,
 	AuthFailTokenWrongFormat,
 	AuthFailCtxNotInRequestExt,
 
-	// -- Config
+	// -- 配置
 	ConfigMissingEnv(&'static str),
 
-	// -- Model errors.
+	// -- 模型错误。
 	TicketDeleteFailIdNotFound { id: u64 },
 }
 
-// region:    --- Error Boilerplate
+// region:    --- 错误样板代码
 impl core::fmt::Display for Error {
 	fn fmt(
 		&self,
@@ -33,16 +33,16 @@ impl core::fmt::Display for Error {
 }
 
 impl std::error::Error for Error {}
-// endregion: --- Error Boilerplate
+// endregion: --- 错误样板代码
 
 impl IntoResponse for Error {
 	fn into_response(self) -> Response {
 		debug!(" {:<12} - {self:?}", "INTO_RES");
 
-		// Create a placeholder Axum reponse.
+		// 创建一个占位符 Axum 响应。
 		let mut response = StatusCode::INTERNAL_SERVER_ERROR.into_response();
 
-		// Insert the Error into the reponse.
+		// 将错误插入到响应中。
 		response.extensions_mut().insert(self);
 
 		response
@@ -55,19 +55,19 @@ impl Error {
 		match self {
 			Self::LoginFail => (StatusCode::FORBIDDEN, ClientError::LOGIN_FAIL),
 
-			// -- Auth.
+			// -- 认证。
 			Self::AuthFailNoAuthTokenCookie
 			| Self::AuthFailTokenWrongFormat
 			| Self::AuthFailCtxNotInRequestExt => {
 				(StatusCode::FORBIDDEN, ClientError::NO_AUTH)
 			}
 
-			// -- Model.
+			// -- 模型。
 			Self::TicketDeleteFailIdNotFound { .. } => {
 				(StatusCode::BAD_REQUEST, ClientError::INVALID_PARAMS)
 			}
 
-			// -- Fallback.
+			// -- 回退。
 			_ => (
 				StatusCode::INTERNAL_SERVER_ERROR,
 				ClientError::SERVICE_ERROR,

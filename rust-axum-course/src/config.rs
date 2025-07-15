@@ -15,14 +15,14 @@ pub fn config() -> &'static Config {
 
 #[allow(non_snake_case )]
 pub struct Config {
-    // -- Web
+    // -- 网页
     pub WEB_FOLDER: String,
 }
 
 impl Config {
     fn load_from_env() -> Result<Config> {
         Ok(Config {
-            // -- Web
+            // -- 网页
             WEB_FOLDER: get_env("SERVICE_WEB_FOLER")?,
         })
     }

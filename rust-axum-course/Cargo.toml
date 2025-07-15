@@ -10,13 +10,13 @@ repository = "https://github.com/rust-httpc-test"
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
-unused = "allow" # For experimental dev.
+unused = "allow" # 用于实验性开发。
 
 [lints]
 workspace = true
 
 [dependencies]
-# -- Async
+# -- 异步
 tokio = { version = "1", features = ["full"] }
 async-trait = "0.1"
 # -- Json
@@ -27,13 +27,13 @@ serde_with = "3"
 axum = "0.7"
 tower-http = { version = "0.5", features = ["fs"] }
 tower-cookies = "0.10"
-# -- Data
+# -- 数据
 # 指定 sqlx 使用 tokio 作为异步运行时，并使用 rustls 作为 TLS（加密通信）后端。
 sqlx = { version = "0.7", features = ["runtime-tokio-rustls", "postgres", "uuid", "time"] }
-# -- Tracing
+# -- 追踪
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"]}
-# -- Others
+# -- 其他
 lazy-regex = "3"
 strum_macros = "0.25"
 uuid = {version = "1", features = ["v4","fast-rng",]}

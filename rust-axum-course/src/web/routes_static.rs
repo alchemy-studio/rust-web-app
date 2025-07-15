@@ -3,11 +3,11 @@ pub use config::config;
 
 // const WEB_FOLDER: &str = "web-folder";
 
-// Nodte:: Here we just return a MethodRouter rather than a full Router
-//         since ServeDir is a serice.
+// 注意:: 这里我们只返回一个 MethodRouter 而不是完整的 Router
+//        因为 ServeDir 是一个服务。
 pub fn serve_dir() -> MethodRouter {
     async fn handle_404() -> (StatusCode, &'static str) {
-        (StatusCode::NOT_FOUND, "Resouce not found.")
+        (StatusCode::NOT_FOUND, "资源未找到。")
     }
 
     any_service(

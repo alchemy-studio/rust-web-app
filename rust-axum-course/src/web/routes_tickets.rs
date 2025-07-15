@@ -13,7 +13,7 @@ pub fn routes(mc: ModelController) -> Router {
 		.with_state(mc)
 }
 
-// region:    --- REST Handlers
+// region:    --- REST 处理器
 async fn create_ticket(
 	State(mc): State<ModelController>,
 	ctx: Ctx,
@@ -48,4 +48,4 @@ async fn delete_ticket(
 
 	Ok(Json(ticket))
 }
-// endregion: --- REST Handlers
+// endregion: --- REST 处理器

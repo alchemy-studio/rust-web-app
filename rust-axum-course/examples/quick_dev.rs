@@ -1,4 +1,4 @@
-#![allow(unused)] // For beginning only.
+#![allow(unused)] // 仅用于开始阶段。
 
 use anyhow::Result;
 use serde_json::json;

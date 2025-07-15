@@ -27,7 +27,7 @@ pub async fn log_request(
 		.ok()
 		.and_then(|mut v| v.get_mut("data").map(|v| v.take()));
 
-	// Create the RequestLogLine
+	// 创建 RequestLogLine
 	let log_line = RequestLogLine {
 		uuid: uuid.to_string(),
 		timestamp: timestamp.to_string(),
@@ -45,7 +45,7 @@ pub async fn log_request(
 
 	debug!("log_request: \n{}", json!(log_line));
 
-	// TODO - Send to cloud-watch.
+	// TODO - 发送到 cloud-watch。
 
 	Ok(())
 }
@@ -53,17 +53,17 @@ pub async fn log_request(
 #[skip_serializing_none]
 #[derive(Serialize)]
 struct RequestLogLine {
-	uuid: String,      // uuid string formatted
-	timestamp: String, // (should be iso8601)
+	uuid: String,      // uuid 字符串格式
+	timestamp: String, // (应该是 iso8601 格式)
 
-	// -- User and context attributes.
+	// -- 用户和上下文属性。
 	user_id: Option<u64>,
 
-	// -- http request attributes.
+	// -- http 请求属性。
 	req_path: String,
 	req_method: String,
 
-	// -- Errors attributes.
+	// -- 错误属性。
 	client_error_type: Option<String>,
 	error_type: Option<String>,
 	error_data: Option<Value>,

@@ -7,25 +7,25 @@ use std::fs;
 
 type Db = Pool<Postgres>;
 
-// NOTE: Hardcode to prevent deplpyed system ds update.
+// 注意: 硬编码以防止部署系统数据源更新。
 const PG_DEV_POSTGRES_URL: &str = "postgres://postgres:welcome@localhost/postgres";
 const PG_DEV_APP_URL: &str = "postgres://app_user:dev_only_pwd@localhost/app_db";
 
-// sql files
+// sql 文件
 const SQL_RECREATE_DB: &str = "sql/dev_initial/00-recreate-db.sql";
 const SQL_DIR: &str = "sql/dev_initial/";
 
 pub async fn init_dev_db() -> Result<(), Box<dyn std::error::Error>> {
     info!("{:<12} - init_dev_db()", "FOR-DEV-ONLY");
     
-    // -- Create the app_db/app_user with the postgres user.
+    // -- 使用 postgres 用户创建 app_db/app_user。
     {
         let root_db = new_db_pool(PG_DEV_POSTGRES_URL).await?;
         info!("{:<12} - Executing recreate db script", "FOR-DEV-ONLY");
         pexec(&root_db, SQL_RECREATE_DB).await?;
     }
 
-    // -- Get sql files.
+    // -- 获取 sql 文件。
     let mut paths: Vec<PathBuf> = fs::read_dir(SQL_DIR)?
         .filter_map(|entry| entry.ok().map(|e| e.path()))
         .collect();
@@ -33,14 +33,14 @@ pub async fn init_dev_db() -> Result<(), Box<dyn std::error::Error>> {
     paths.sort();
     info!("{:<12} - Found {} files in {}", "FOR-DEV-ONLY", paths.len(), SQL_DIR);
 
-    // -- SQL Execute each file
+    // -- SQL 执行每个文件
     let app_db = new_db_pool(PG_DEV_APP_URL).await?;
     for path in paths {
         if let Some(path_str) = path.to_str() {
-            let path_str = path_str.replace("\\", "/"); // for windows.
+            let path_str = path_str.replace("\\", "/"); // 适用于 windows。
             info!("{:<12} - Processing file: {}", "FOR-DEV-ONLY", path_str);
 
-            // Only take the .sql and skip the SQL_RECREATE_DB.
+            // 只处理 .sql 文件并跳过 SQL_RECREATE_DB。
             if path_str.ends_with(".sql") && path_str != SQL_RECREATE_DB {
                 match pexec(&app_db, &path_str).await {
                     Ok(_) => info!("{:<12} - Successfully executed: {}", "FOR-DEV-ONLY", path_str),
@@ -61,10 +61,10 @@ pub async fn init_dev_db() -> Result<(), Box<dyn std::error::Error>> {
 async fn pexec(db: &Db, file: &str) -> Result<(), sqlx::Error> {
     info!("{:<12} - pexec: {file}", "FOR-DEV-ONLY");
 
-    // -- Read the file
+    // -- 读取文件
     let content = fs::read_to_string(file)?;
 
-    // FIXME: Make the split more sql proof.
+    // FIXME: 使分割更加 SQL 安全。
     let sqls: Vec<&str> = content.split(";").collect();
 
     for sql in sqls {

@@ -1,16 +1,16 @@
-//! Simplistic Model Layer
-//! (with mock-store layer)
+//! 简化的模型层
+//! (带有模拟存储层)
 
 use crate::ctx::Ctx;
 use crate::{Error, Result};
 use serde::{Deserialize, Serialize};
 use std::sync::{Arc, Mutex};
 
-// region:    --- Ticket Types
+// region:    --- Ticket 类型
 #[derive(Clone, Debug, Serialize)]
 pub struct Ticket {
 	pub id: u64,
-	pub cid: u64, // creator user_id
+	pub cid: u64, // 创建者用户ID
 	pub title: String,
 }
 
@@ -18,15 +18,15 @@ pub struct Ticket {
 pub struct TicketForCreate {
 	pub title: String,
 }
-// endregion: --- Ticket Types
+// endregion: --- Ticket 类型
 
-// region:    --- Model Controller
+// region:    --- 模型控制器
 #[derive(Clone)]
 pub struct ModelController {
 	tickets_store: Arc<Mutex<Vec<Option<Ticket>>>>,
 }
 
-// Constructor
+// 构造函数
 impl ModelController {
 	pub async fn new() -> Result<Self> {
 		Ok(Self {
@@ -35,7 +35,7 @@ impl ModelController {
 	}
 }
 
-// CRUD Implementation
+// CRUD 实现
 impl ModelController {
 	pub async fn create_ticket(
 		&self,
@@ -72,4 +72,4 @@ impl ModelController {
 	}
 }
 
-// endregion: --- Model Controller
+// endregion: --- 模型控制器

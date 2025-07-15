@@ -3,8 +3,8 @@ pub mod dev_db;
 use tokio::sync::OnceCell;
 use tracing::info;
 
-/// Initialize enviroment for local development.
-/// (for early development, will be called from main())
+/// 初始化本地开发环境。
+/// (用于早期开发，将从 main() 调用)
 pub async fn init_dev() {
     static INIT: OnceCell<()> = OnceCell::const_new();
 
