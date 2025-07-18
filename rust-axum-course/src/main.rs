@@ -25,6 +25,7 @@ mod config;
 mod ctx;
 mod error;
 mod log;
+#[path = "model.rs"]
 mod model;
 mod web;
 
