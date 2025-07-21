@@ -126,7 +126,7 @@ async fn main_response_mapper(
 }
 
 fn routes_static() -> Router {
-	Router::new().nest_service("/", get_service(ServeDir::new("./")))
+	Router::new().nest_service("/", get_service(ServeDir::new("web-folder")))
 }
 
 // region:    --- Hello 路由
