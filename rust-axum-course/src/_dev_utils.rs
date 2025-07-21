@@ -2,6 +2,7 @@ pub mod dev_db;
 
 use tokio::sync::OnceCell;
 use tracing::info;
+use crate::model::ModelController;
 
 /// 初始化本地开发环境。
 /// (用于早期开发，将从 main() 调用)
@@ -19,4 +20,19 @@ pub async fn init_dev() {
     .await;
     
     println!("DEBUG: Dev environment initialization completed");
+}
+
+/// Initialize test enviroment.
+pub async fn init_test() -> ModelController {
+    
+    static INIT: OnceCell<ModelController> = OnceCell::const_new();
+
+    let mm =INIT
+        .get_or_init(|| async { 
+            init_dev().await;
+            ModelController::new().await.unwrap()
+        })
+        .await;
+
+    mm.clone()
 }

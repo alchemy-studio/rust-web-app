@@ -1,3 +1,5 @@
+use crate::Error;
+
 /// Ctx（上下文）结构体用于在请求处理过程中传递用户信息
 /// 
 /// 在Axum应用中，上下文与应用状态配合使用，提供认证和授权功能
@@ -10,12 +12,23 @@ pub struct Ctx {
 
 // 构造函数。
 impl Ctx {
+
+    pub fn root_ctx() -> Self {
+		Self { user_id: 0 }
+    }
+
+
 	/// 创建一个新的上下文实例
 	/// 
 	/// 由认证中间件调用，用于在成功认证后创建上下文
 	/// 参数user_id是已认证用户的ID
-	pub fn new(user_id: u64) -> Self {
-		Self { user_id }
+	pub fn new(user_id: u64) -> Result<Self, Error> {
+		if user_id == 0 {
+            Err(Error::CtxCannotNewRootCtx)
+        }
+        else {
+            Ok(Self {user_id})
+        }
 	}
 }
 

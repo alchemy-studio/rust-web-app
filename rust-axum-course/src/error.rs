@@ -26,6 +26,8 @@ pub enum Error {
 	AuthFailTokenWrongFormat,
 	/// 上下文不在请求扩展中错误，当中间件没有正确设置上下文时发生
 	AuthFailCtxNotInRequestExt,
+	/// 不能创建根上下文错误，当尝试用user_id=0创建上下文时发生
+	CtxCannotNewRootCtx,
 
 	// -- 配置
 	/// 缺少环境变量错误，当必要的环境变量未设置时发生
@@ -86,7 +88,8 @@ impl Error {
 			// 这些错误与上下文直接相关
 			Self::AuthFailNoAuthTokenCookie
 			| Self::AuthFailTokenWrongFormat
-			| Self::AuthFailCtxNotInRequestExt => {
+			| Self::AuthFailCtxNotInRequestExt
+			| Self::CtxCannotNewRootCtx => {
 				(StatusCode::FORBIDDEN, ClientError::NO_AUTH)
 			}
 

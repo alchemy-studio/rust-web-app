@@ -1,0 +1,163 @@
+use crate::ctx::Ctx;
+use crate::model::ModelManager;
+use crate::model::Result;
+use serde::{ Deserialize, Serialize};
+use sqlx::FromRow;
+
+/// 完整的任务数据模型
+/// 
+/// 用途：表示数据库中的完整任务记录
+/// 特点：包含所有字段（id + title）
+/// 应用场景：
+/// - GET 请求返回数据：作为 API 响应体返回给客户端
+/// - 数据库查询结果：从数据库表中查询得到的完整记录
+/// - 内部数据传递：在应用程序各层之间传递任务信息
+/// 
+/// derive 宏说明：
+/// - Debug: 支持调试输出
+/// - Clone: 支持克隆操作
+/// - FromRow: 用于从数据库行转换（sqlx）
+/// - Serialize: 用于序列化为 JSON 响应（serde）
+#[derive(Debug, Clone, FromRow, Serialize)]
+pub struct Task {
+    pub id: i64,
+    pub title: String,
+}
+
+/// 创建任务时的数据模型
+/// 
+/// 用途：POST 请求创建新任务时的输入数据
+/// 特点：不包含 id（由数据库自动生成）
+/// 应用场景：
+/// - POST 请求创建新任务时的输入数据：接收客户端提交的任务创建请求
+/// - 验证创建任务的必需字段：确保所有必要信息都已提供
+/// 
+/// derive 宏说明：
+/// - Deserialize: 用于从 JSON 请求反序列化（serde）
+#[derive(Deserialize)]
+pub struct TaskForCreate {
+    pub title: String,
+}
+
+/// 更新任务时的数据模型
+/// 
+/// 用途：PUT/PATCH 请求更新任务时的输入数据
+/// 特点：字段为 Option 类型，支持部分更新
+/// 应用场景：
+/// - PUT/PATCH 请求更新任务时的输入数据：处理任务修改请求
+/// - 允许只更新部分字段（部分更新）：灵活支持字段级别的更新
+/// - None 值表示该字段不需要更新：保持原有值不变
+/// 
+/// derive 宏说明：
+/// - Deserialize: 用于从 JSON 请求反序列化（serde）
+#[derive(Deserialize)]
+pub struct TaskForUpdate {
+    pub title: Option<String>,
+}
+
+
+/// BMC
+pub struct TaskBmc;
+
+impl TaskBmc {
+    /*
+    架构设计说明：上下文（Context）与安全层设计
+    
+    这将接收 ctx（上下文），它是我们创建的 ctx 的一部分，包含了请求此操作的用户信息。
+    在 Web 应用程序的情况下，Web 层会创建它，但关键在于 ctx 与框架（如 Axum 或其他框架）解耦。
+    这样，一旦进入模型层，它就不需要知道请求是如何发出的，它知道总是可以期待一个 ctx，
+    其中包含确保操作可以执行所需的上下文信息。
+    
+    这个设计的最终目标（将在未来的章节中实现）是将安全层放在模型层而不是 Web 层。
+    这样你就可以在不同类型的服务中重用模型，比如作业服务或 Web 服务等。
+    然后 Web 层只负责身份验证和创建 ctx，但权限和其他一切都在模型层。
+    这样可以大大简化未来的设计，这就是为什么我们在系统早期就引入这个概念的原因。
+    
+    核心设计理念：
+    - Web 层职责：身份验证（Authentication）+ 创建上下文
+    - 模型层职责：业务逻辑 + 权限控制（Authorization）+ 数据访问
+    - 优势：模型层可以独立于 Web 框架运行，在多种服务类型中重用
+    */
+    pub async fn create(
+            _ctx: &Ctx,
+            mm: &ModelManager,
+            task_c: TaskForCreate,) 
+        -> Result<i64> {
+
+        let db = mm.db();
+
+        // 数据库插入操作：使用 SQLx 库执行 SQL 查询
+        // sqlx::query_as::<_, (i64,)> - 执行查询并将结果转换为指定类型
+        // 泛型参数说明：
+        //   - 第一个 _ 让编译器自动推断数据库类型（Postgres、MySql 等）
+        //   - (i64,) 指定返回结果类型为包含一个 i64 的元组，对应 SQL 中的 returning id
+        let (id,) = sqlx::query_as::<_, (i64,)>(
+            // PostgreSQL 风格的 SQL 插入语句：
+            // - INSERT INTO task (title) 向 task 表的 title 列插入数据
+            // - values ($1) 使用参数化查询，$1 是第一个绑定参数的占位符
+            // - returning id PostgreSQL 特有语法，插入后返回新生成的 id 值
+            "INSERT INTO task (title) values ($1) returning id",
+        )
+        // .bind(task_c.title) - 将 TaskForCreate 结构体中的 title 字段绑定到 SQL 中的 $1 占位符
+        // 使用参数化查询有效防止 SQL 注入攻击
+        .bind(task_c.title)
+        // .fetch_one(db) - 执行查询并期望返回恰好一行结果
+        // 会在没有结果或多个结果时返回错误
+        .fetch_one(db)
+        .await?;
+
+
+        Ok(id)
+    }
+}
+
+// region: --- Tests
+#[cfg(test)]
+mod tests {
+    #![allow(unused)]
+    use super::*;
+    use anyhow::Result;
+
+    #[tokio::test]
+    async fn test_create_ok() -> Result<()> {
+
+        // -- Setup & Fixtures
+        let mm = crate::_dev_utils::init_test().await;
+        let ctx = Ctx::root_ctx();
+        let fx_title = "test_create_ok title";
+
+        // --- Exec 
+        let task_c = TaskForCreate {
+            title: fx_title.to_string(),
+        };
+        let id = TaskBmc::create(&ctx, &mm, task_c).await?;
+
+        // --- Check
+        let (title,): (String,) =
+            sqlx::query_as("SELECT title from task where id = $1")
+            .bind(id)
+            .fetch_one(mm.db())
+            .await?;
+
+        assert_eq!(title, fx_title);
+
+        // --- Clean
+        let count = sqlx::query("DELETE FROM task WHERE id = $1")
+            .bind(id)
+            .execute(mm.db())
+            .await?
+            .rows_affected();
+
+        assert_eq!(count, 1, "Did not delete 1 row?");
+
+        
+        Ok(())
+    }
+    
+    
+
+}
+
+
+
+// endregion: --- Tests

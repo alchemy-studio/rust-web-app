@@ -97,6 +97,9 @@ cargo watch -q -c -x "test -p lib-core test_create -- --nocapture"
 cargo test -- --nocapture
 
 cargo watch -q -c -x "test -p lib-core model::task::tests::test_create -- --nocapture"
+
+# 测试 : async fn test_create_ok() -> Result<()> 
+cargo watch -q -c -x "test test_create_ok -- --nocapture"
 ```
 
 ## 工具

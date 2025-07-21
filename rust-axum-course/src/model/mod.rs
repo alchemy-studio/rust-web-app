@@ -2,8 +2,9 @@
 
 mod error;
 mod store;
+pub mod task;
 
-use create::model::store::Db;
+use crate::model::store::{new_db_pool, Db};
 
 pub use self::error::{Error, Result};
 
@@ -31,13 +32,24 @@ pub use self::error::{Error, Result};
 
 #[derive(Clone)]
 pub struct ModelManager {
-    db: DB,
+    db: Db,
 }
 
 impl ModelManager {
+    /// Constructor
     pub async fn new() -> Result<Self> {
         let db = new_db_pool().await?;
 
-        Ok(MdelManager { db })
+        Ok(ModelManager { db })
+    }
+
+    /*
+    可见性修饰符 pub(in crate::model) ：这是一个受限的公共方法，
+    只能在 crate::model 模块内部访问。
+    这意味着只有同一个 model 模块及其子模块可以调用这个方法，
+    外部模块无法访问。
+    */
+    pub(in crate::model) fn db(&self) -> &Db {
+        &self.db
     }
 }
