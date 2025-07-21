@@ -13,24 +13,19 @@ use crate::model::store::{new_db_pool, Db};
 
 pub use self::error::{Error, Result};
 
-// Model Layer
+// 模型层
 //
-// Design:
+// 设计：
 //
-// - The Model layer normalized ths application's data type
-//   structures and access.
-// - All application code data access must go throught the Model layer.
-// - The 'ModelManager' holds the internal states/resources
-//   needed by ModelControllers to access data.
-//   (e.g., db_pool, S3 client, redis client).
-// - Model Controllers (e.g., 'TaskBmc', 'ProjectBmc') implement
-//   CRUD and other data access methods on a given "entity"
-//   (e.g., 'Task', 'Prject').
-//   ('Bmc' is short for Backend Model Controller).
-// - Im frameworks like Axum, Tauri, 'ModelManger' are typically used as App
-//   State.
-// - ModeManager are designed to be passed as an argument
-//   to all Model COntrollers funcitons.
+// - 模型层规范化应用程序的数据类型结构和访问方式。
+// - 所有应用程序代码的数据访问必须通过模型层进行。
+// - 'ModelManager'持有ModelControllers访问数据所需的内部状态/资源
+//   (例如，数据库连接池、S3客户端、Redis客户端)。
+// - 模型控制器(例如，'TaskBmc'，'ProjectBmc')在给定的"实体"上实现
+//   CRUD和其他数据访问方法(例如，'Task'，'Project')。
+//   ('Bmc'是Backend Model Controller的缩写)。
+// - 在Axum、Tauri等框架中，'ModelManager'通常用作应用程序状态。
+// - ModelManager被设计为作为参数传递给所有模型控制器函数。
 
 
 // endregion: --- Moudles

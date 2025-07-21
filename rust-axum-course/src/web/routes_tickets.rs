@@ -13,6 +13,10 @@ use tracing::debug;
 /// 这使得所有路由处理函数都可以通过State提取器访问ModelManager
 pub fn routes(mm: ModelManager) -> Router {
 	Router::new()
+		// 为 /tickets 路径配置多个HTTP方法处理函数：
+		// - POST方法：当客户端发送POST请求到/tickets路径时，调用create_ticket函数处理创建票据
+		// - GET方法：当客户端发送GET请求到/tickets路径时，调用list_tickets函数处理获取票据列表
+		// 这是Axum框架的链式API设计，允许在同一路径上为不同HTTP方法配置不同的处理函数
 		.route("/tickets", post(create_ticket).get(list_tickets))
 		.route("/tickets/:id", delete(delete_ticket))
 		// with_state方法将ModelManager设置为应用状态

@@ -77,10 +77,20 @@ async fn pexec(db: &Db, file: &str) -> Result<(), sqlx::Error> {
     Ok(())
 }
 
+/// 创建开发环境专用的数据库连接池
+/// 
+/// # 参数
+/// * `db_con_url` - 数据库连接URL，可能是超级用户URL或应用用户URL
+///
+/// # 特点
+/// * 仅使用1个连接 - 适合开发环境初始化任务
+/// * 设置较短的获取超时时间(500ms)
+/// * 临时性质 - 仅在开发环境初始化时使用
+/// * 根据传入的URL决定权限级别(超级用户或应用用户)
 async fn new_db_pool(db_con_url: &str) -> Result<Db, sqlx::Error> {
     PgPoolOptions::new()
-        .max_connections(1)
-        .acquire_timeout(Duration::from_millis(500))
-        .connect(db_con_url)
+        .max_connections(1) // 开发环境只需要一个连接
+        .acquire_timeout(Duration::from_millis(500)) // 设置较短的超时时间
+        .connect(db_con_url) // 连接到指定的数据库
         .await
 }

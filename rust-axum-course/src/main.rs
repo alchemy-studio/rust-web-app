@@ -34,14 +34,16 @@ pub mod _dev_utils;
 
 #[tokio::main]
 async fn main() -> Result<()> {
-	tracing_subscriber::fmt()
-		.without_time() // 用于早期本地开发
-		.with_target(false)
+	// 配置和初始化日志系统
+	tracing_subscriber::fmt() // 创建一个格式化的日志订阅器，用于处理和格式化日志输出
+		.without_time() // 禁用日志中的时间戳显示，用于早期本地开发，生产环境通常需要时间戳
+		.with_target(false) // 禁用日志中的目标(target)信息显示，目标通常是生成日志的模块路径
 		.with_env_filter(
-			EnvFilter::try_from_default_env()
-				.unwrap_or_else(|_| EnvFilter::new("info"))
+			// 设置环境过滤器，用于控制哪些日志会被显示
+			EnvFilter::try_from_default_env() // 尝试从环境变量(通常是RUST_LOG)获取日志级别配置
+				.unwrap_or_else(|_| EnvFilter::new("info")) // 如果环境变量未设置或无效，则默认使用info级别的日志
 		)
-		.init();
+		.init(); // 初始化日志系统，使配置生效
 
 	// -- 仅用于开发
 	_dev_utils::init_dev().await;

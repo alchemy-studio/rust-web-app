@@ -9,6 +9,9 @@ use crate::ctx::Ctx;
 /// 初始化本地开发环境。
 /// (用于早期开发，将从 main() 调用)
 pub async fn init_dev() {
+    // 使用OnceCell确保开发环境只被初始化一次
+    // OnceCell<()>存储单元类型，我们只关心初始化状态而非存储的值
+    // 这是并发安全的，即使多个异步任务同时调用init_dev()，初始化代码也只会执行一次
     static INIT: OnceCell<()> = OnceCell::const_new();
 
     println!("DEBUG: About to initialize dev environment"); // 添加 println! 确保能看到
