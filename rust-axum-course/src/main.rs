@@ -3,7 +3,7 @@ pub use config::config;
 
 use crate::ctx::Ctx;
 use crate::log::log_request;
-use crate::model::ModelController;
+use crate::model::ModelManager;
 use axum::extract::{Path, Query};
 use axum::http::{Method, Uri};
 use axum::response::{Html, IntoResponse, Response};
@@ -46,15 +46,15 @@ async fn main() -> Result<()> {
 	// -- 仅用于开发
 	_dev_utils::init_dev().await;
 
-	// 初始化 ModelController。
+	// 初始化 ModelManager。
 	// 创建应用状态，这个状态将在所有路由处理器之间共享
-	// ModelController 包含应用的核心数据和业务逻辑
-	let mc = ModelController::new().await?;
+	// ModelManager 包含应用的核心数据和业务逻辑
+	let mm = ModelManager::new().await?;
 
-	// 将应用状态(mc)传递给票据路由
+	// 将应用状态(mm)传递给票据路由
 	// 通过clone()创建Arc的新引用，允许多个组件共享同一状态
 	// 这是Axum中共享应用状态的标准模式
-	let routes_apis = web::routes_tickets::routes(mc.clone())
+	let routes_apis = web::routes_tickets::routes(mm.clone())
 		.route_layer(middleware::from_fn(web::mw_auth::mw_require_auth));
 
 	let routes_all = Router::new()
@@ -62,11 +62,11 @@ async fn main() -> Result<()> {
 		.merge(web::routes_login::routes())
 		.nest("/api", routes_apis)
 		.layer(middleware::map_response(main_response_mapper))
-		// 将应用状态(mc)传递给上下文解析器中间件
+		// 将应用状态(mm)传递给上下文解析器中间件
 		// 中间件可以访问应用状态来执行认证和授权
 		// from_fn_with_state允许中间件访问应用状态
 		.layer(middleware::from_fn_with_state(
-			mc.clone(),
+			mm.clone(),
 			web::mw_auth::mw_ctx_resolver,
 		))
 		.layer(CookieManagerLayer::new())

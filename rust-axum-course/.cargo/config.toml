@@ -21,6 +21,7 @@ RUST_LOG="rust_web_app=debug"
 # i.e., Encryption not needed.
 
 SERVICE_DB_URL="postgresql://app_user:dev_only_pwd@localhost/app_db"
+DATABASE_URL="postgresql://app_user:dev_only_pwd@localhost/app_db"
 
 ## -- ConfigMap
 

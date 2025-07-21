@@ -36,7 +36,10 @@ pub enum Error {
 	// -- 模型错误。
 	/// 票据删除失败错误，当尝试删除不存在的票据时发生
 	/// 这个错误与应用状态直接相关，因为它涉及到数据存储操作
-	TicketDeleteFailIdNotFound { id: u64 },
+	TicketDeleteFailIdNotFound { id: i64 },
+
+	/// Model layer error
+	Model(crate::model::Error),
 }
 
 // region:    --- 错误样板代码
@@ -50,6 +53,16 @@ impl core::fmt::Display for Error {
 }
 
 impl std::error::Error for Error {}
+
+// region: --- Error Conversions
+
+impl From<crate::model::Error> for Error {
+	fn from(val: crate::model::Error) -> Self {
+		Self::Model(val)
+	}
+}
+
+// endregion: --- Error Conversions
 // endregion: --- 错误样板代码
 
 /// 实现IntoResponse trait，使Error可以直接转换为HTTP响应
@@ -98,6 +111,11 @@ impl Error {
 			// 这个错误与应用状态直接相关
 			Self::TicketDeleteFailIdNotFound { .. } => {
 				(StatusCode::BAD_REQUEST, ClientError::INVALID_PARAMS)
+			}
+
+			// Model layer errors
+			Self::Model(_) => {
+				(StatusCode::INTERNAL_SERVER_ERROR, ClientError::SERVICE_ERROR)
 			}
 
 			// -- 回退。

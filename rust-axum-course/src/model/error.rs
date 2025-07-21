@@ -1,31 +1,39 @@
 use serde::Serialize;
-use crate::mode::store;
-use serde_with::{serde_as, DispalyFromStr};
+use serde_with::{serde_as, DisplayFromStr};
+use std::fmt;
 
 pub type Result<T> = core::result::Result<T, Error>;
 
 #[serde_as]
-#[derive(Debug, Serialize)]
+#[derive(Clone, Debug, Serialize)]
 pub enum Error {
-    // -- Modules
-    Store(store::Error),
+    EntityNotFound { entity: &'static str, id: i64 },
 
-    // Externlas
-    Sqlx(#[serde_as(as = "DidplayFromStr")] sqlx::Error),
+    // -- Store
+    StoreFailToCreatePool(String),
+
+    // -- Externals
+    Sqlx(String),
 }
 
 // region: --- Froms
 
-impl From<store::Error> for Error {
-    fn from(val: store::Error) -> Self {
-        Self::Store(val)
-    }
-}
-
-impl From<sqlx::Error> for Erro {
+impl From<sqlx::Error> for Error {
     fn from(val: sqlx::Error) -> Self {
-        Self::Sqlx(val)
+        Self::Sqlx(val.to_string())
     }
 }
 
 // endregion: -- Froms
+
+// region: --- Error Boilerplate
+
+impl fmt::Display for Error {
+    fn fmt(&self, fmt: &mut fmt::Formatter) -> core::result::Result<(), fmt::Error> {
+        write!(fmt, "{self:?}")
+    }
+}
+
+impl std::error::Error for Error {}
+
+// endregion: --- Error Boilerplate

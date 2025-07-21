@@ -30,7 +30,7 @@ impl Config {
 
 
             // -- 网页
-            WEB_FOLDER: get_env("SERVICE_WEB_FOLER")?,
+            WEB_FOLDER: get_env("SERVICE_WEB_FOLDER")?,
         })
     }
 }

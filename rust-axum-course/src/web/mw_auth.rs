@@ -1,5 +1,5 @@
 use crate::ctx::Ctx;
-use crate::model::ModelController;
+use crate::model::ModelManager;
 use crate::web::AUTH_TOKEN;
 use crate::{Error, Result};
 use async_trait::async_trait;
@@ -41,7 +41,7 @@ pub async fn mw_require_auth(
 pub async fn mw_ctx_resolver(
 	// 从请求中提取应用状态
 	// 虽然当前实现没有使用应用状态，但保留参数以便未来扩展
-	_mc: State<ModelController>,
+	_mm: State<ModelManager>,
 	// 通过Axum提取器获取已解析的cookies对象
 	// Cookies 是通过 Axum 的依赖注入机制 自动传入的
 	cookies: Cookies,
