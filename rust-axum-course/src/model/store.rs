@@ -1,6 +1,6 @@
 // region: --- Modules
 
-mod error;
+pub mod error;
 
 pub use self::error::{Error, Result};
 
@@ -21,4 +21,4 @@ pub async fn new_db_pool() -> Result<Db> {
         .await
         .map_err(|ex| Error::FailToCreatePool(ex.to_string()))
  
-}  
+}
