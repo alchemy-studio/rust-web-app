@@ -146,7 +146,8 @@ mod tests {
             .bind(id)
             .execute(mm.db())
             .await?
-            .rows_affected();
+            .rows_affected(); // rows_affected() 是 SQLx 库中 QueryResult 类型的方法
+                              // 作用 ：返回 SQL 操作实际影响的行数（类型为 u64 ）
 
         assert_eq!(count, 1, "Did not delete 1 row?");
 
