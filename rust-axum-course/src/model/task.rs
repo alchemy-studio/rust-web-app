@@ -1,6 +1,7 @@
 use crate::ctx::Ctx;
 use crate::model::ModelManager;
 use crate::model::Result;
+use crate::model::Error;
 use serde::{ Deserialize, Serialize};
 use sqlx::FromRow;
 
@@ -109,6 +110,37 @@ impl TaskBmc {
 
         Ok(id)
     }
+
+    pub async fn get(_ctc: &Ctx, mm:&ModelManager, id: i64) -> Result<Task> {
+       let db = mm.db();
+
+       let task: Task = sqlx::query_as("SELECT * FROM task WHERE id = $1")
+           .bind(id)
+           .fetch_optional(db)
+           .await?
+           .ok_or(Error::EntityNotFound {entity: "task", id})?;
+
+        Ok(task)
+    }
+
+
+    pub async fn delete(_ctx: &Ctx, mm:&ModelManager, id: i64) -> Result<()> {
+        let db = mm.db();
+        
+        let count = sqlx::query("DELETE FROM task where id = $1")
+            .bind(id)
+            .execute(db)
+            .await?
+            .rows_affected();
+
+        if count == 0 {
+            return Err(Error::EntityNotFound { entity: "task", id })
+        }
+
+        Ok(())
+    }
+
+
 }
 
 // region: --- Tests
@@ -133,23 +165,23 @@ mod tests {
         let id = TaskBmc::create(&ctx, &mm, task_c).await?;
 
         // --- Check
-        let (title,): (String,) =
-            sqlx::query_as("SELECT title from task where id = $1")
-            .bind(id)
-            .fetch_one(mm.db())
-            .await?;
-
-        assert_eq!(title, fx_title);
+        // let (title,): (String,) =
+        //     sqlx::query_as("SELECT title from task where id = $1")
+        //     .bind(id)
+        //     .fetch_one(mm.db())
+        //     .await?;
+        let task = TaskBmc::get(&ctx, &mm, id).await?;
+        assert_eq!(task.title, fx_title);
 
         // --- Clean
-        let count = sqlx::query("DELETE FROM task WHERE id = $1")
-            .bind(id)
-            .execute(mm.db())
-            .await?
-            .rows_affected(); // rows_affected() 是 SQLx 库中 QueryResult 类型的方法
-                              // 作用 ：返回 SQL 操作实际影响的行数（类型为 u64 ）
-
-        assert_eq!(count, 1, "Did not delete 1 row?");
+        // let count = sqlx::query("DELETE FROM task WHERE id = $1")
+        //     .bind(id)
+        //     .execute(mm.db())
+        //     .await?
+        //     .rows_affected(); // rows_affected() 是 SQLx 库中 QueryResult 类型的方法
+        //                       // 作用 ：返回 SQL 操作实际影响的行数（类型为 u64 ）
+        // assert_eq!(count, 1, "Did not delete 1 row?");
+        TaskBmc::delete(&ctx, &mm, id).await?;
 
         
         Ok(())
