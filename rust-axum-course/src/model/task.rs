@@ -1,6 +1,5 @@
 use crate::ctx::Ctx;
 use crate::model::ModelManager;
-use crate::model::Result;
 use crate::model::Error;
 use serde::{ Deserialize, Serialize};
 use sqlx::FromRow;
@@ -83,7 +82,7 @@ impl TaskBmc {
             _ctx: &Ctx,
             mm: &ModelManager,
             task_c: TaskForCreate,) 
-        -> Result<i64> {
+        -> crate::model::Result<i64> {
 
         let db = mm.db();
 
@@ -111,7 +110,7 @@ impl TaskBmc {
         Ok(id)
     }
 
-    pub async fn get(_ctc: &Ctx, mm:&ModelManager, id: i64) -> Result<Task> {
+    pub async fn get(_ctc: &Ctx, mm:&ModelManager, id: i64) -> crate::model::Result<Task> {
        let db = mm.db();
 
        let task: Task = sqlx::query_as("SELECT * FROM task WHERE id = $1")
@@ -123,7 +122,7 @@ impl TaskBmc {
         Ok(task)
     }
 
-    pub async fn list(_ctx: &Ctx, mm: &ModelManager) -> Result<Vec<Task>> {
+    pub async fn list(_ctx: &Ctx, mm: &ModelManager) -> crate::model::Result<Vec<Task>> {
         let db = mm.db();
 
         let tasks: Vec<Task> = sqlx::query_as("SELECT * FROM task ORDER BY id")
@@ -133,8 +132,25 @@ impl TaskBmc {
         Ok(tasks)
     }
 
+    pub async fn update(_ctx: &Ctx, mm: &ModelManager, id: i64, task_u: TaskForUpdate) -> crate::model::Result<()> {
+        let db = mm.db();
 
-    pub async fn delete(_ctx: &Ctx, mm:&ModelManager, id: i64) -> Result<()> {
+        let count = sqlx::query("UPDATE task SET title = $1 WHERE id = $2")
+            .bind(task_u.title)
+            .bind(id)
+            .execute(db)
+            .await?
+            .rows_affected();
+
+        if count == 0 {
+            return Err(Error::EntityNotFound { entity: "task", id });
+        }
+
+        Ok(())
+    }
+
+
+    pub async fn delete(_ctx: &Ctx, mm:&ModelManager, id: i64) -> crate::model::Result<()> {
         let db = mm.db();
         
         let count = sqlx::query("DELETE FROM task where id = $1")
@@ -163,10 +179,12 @@ mod tests {
     use crate::_dev_utils;
 
     use super::*;
-    use anyhow::Result;
+    // 使用 crate::model::Result 而不是 anyhow::Result
+    // use anyhow::Result;
 
+    #[serial]
     #[tokio::test]
-    async fn test_create_ok() -> Result<()> {
+    async fn test_create_ok() -> crate::Result<()> {
 
         // -- Setup & Fixtures
         let mm = crate::_dev_utils::init_test().await;
@@ -204,11 +222,11 @@ mod tests {
     
     #[serial]
     #[tokio::test]
-    async fn test_get_error_not_found() -> Result<()> {
+    async fn test_get_error_not_found() -> crate::Result<()> {
         // -- Setup & Fixtures
         let mm = _dev_utils::init_test().await;
         let ctx = Ctx::root_ctx();
-        let fx_id = 100;
+        let fx_id = 999999;
 
         // -- Exec
         let res = TaskBmc::get(&ctx, &mm, fx_id).await;
@@ -217,7 +235,7 @@ mod tests {
         assert!(
             matches!(
                 res,
-                Err(Error::EntityNotFound { entity: "task", id: 100 })
+                Err(Error::EntityNotFound { entity: "task", id }) if id == fx_id
             ),
             "EntityNotFound not matching"
         );
@@ -227,11 +245,11 @@ mod tests {
 
     #[serial]
     #[tokio::test]
-    async fn test_delete_error_not_found() -> Result<()> {
+    async fn test_delete_error_not_found() -> crate::Result<()> {
         // -- Setup & Fixtures
         let mm = _dev_utils::init_test().await;
         let ctx = Ctx::root_ctx();
-        let fx_id = 100;
+        let fx_id = 999998;
 
         // -- Exec
         let res = TaskBmc::delete(&ctx, &mm, fx_id).await;
@@ -240,7 +258,7 @@ mod tests {
         assert!(
             matches!(
                 res,
-                Err(Error::EntityNotFound { entity: "task", id: 100 })
+                Err(Error::EntityNotFound { entity: "task", id }) if id == fx_id
             ),
             "EntityNotFound not matching"
         );
@@ -250,7 +268,64 @@ mod tests {
 
     #[serial]
     #[tokio::test]
-    async fn test_list_ok() -> Result<()> {
+    async fn test_update_ok() -> crate::Result<()> {
+        // -- Setup & Fixtures
+        let mm = _dev_utils::init_test().await;
+        let ctx = Ctx::root_ctx();
+        let fx_title = "test_update_ok original title";
+        let fx_title_new = "test_update_ok updated title";
+
+        // -- Exec
+        let task_c = TaskForCreate {
+            title: fx_title.to_string(),
+        };
+        let id = TaskBmc::create(&ctx, &mm, task_c).await?;
+        
+        let task_u = TaskForUpdate {
+            title: Some(fx_title_new.to_string()),
+        };
+        TaskBmc::update(&ctx, &mm, id, task_u).await?;
+
+        // -- Check
+        let task = TaskBmc::get(&ctx, &mm, id).await?;
+        assert_eq!(task.title, fx_title_new);
+
+        // -- Clean
+        TaskBmc::delete(&ctx, &mm, id).await?;
+        
+        Ok(())
+    }
+
+    #[serial]
+    #[tokio::test]
+    async fn test_update_error_not_found() -> crate::Result<()> {
+        // -- Setup & Fixtures
+        let mm = _dev_utils::init_test().await;
+        let ctx = Ctx::root_ctx();
+        let fx_id = 999997;
+        let fx_title_new = "test_update_error_not_found title";
+
+        // -- Exec
+        let task_u = TaskForUpdate {
+            title: Some(fx_title_new.to_string()),
+        };
+        let res = TaskBmc::update(&ctx, &mm, fx_id, task_u).await;
+
+        // -- Check
+        assert!(
+            matches!(
+                res,
+                Err(Error::EntityNotFound { entity: "task", id }) if id == fx_id
+            ),
+            "EntityNotFound not matching"
+        );
+        
+        Ok(())
+    }
+
+    #[serial]
+    #[tokio::test]
+    async fn test_list_ok() -> crate::Result<()> {
         // -- Setup & Fixtures
         let mm = _dev_utils::init_test().await;
         let ctx = Ctx::root_ctx();

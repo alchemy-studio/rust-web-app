@@ -22,3 +22,25 @@ pub async fn new_db_pool() -> Result<Db> {
         .await
         .map_err(|ex| Error::StoreFailToCreatePool(ex.to_string())) // 转换为应用的错误类型
 }
+
+/// 创建测试环境专用的数据库连接池
+/// 
+/// # 返回
+/// * `Result<Db>` - 成功返回数据库连接池，失败返回应用错误
+///
+/// # 特点
+/// * 使用10个连接 - 适合测试环境的并发需求
+/// * 从环境配置获取连接URL
+/// * 专门为测试设计，避免连接池耗尽
+pub async fn new_db_pool_for_test() -> Result<Db> {
+    use std::time::Duration;
+    
+    PgPoolOptions::new()
+        .max_connections(50) // 共享模式需要更多连接
+        .acquire_timeout(Duration::from_secs(60)) // 更长的超时时间
+        .idle_timeout(Duration::from_secs(300)) // 空闲连接超时
+        .max_lifetime(Duration::from_secs(1800)) // 连接最大生命周期
+        .connect(&config().DB_URL) // 从应用配置获取数据库URL
+        .await
+        .map_err(|ex| Error::StoreFailToCreatePool(ex.to_string())) // 转换为应用的错误类型
+}

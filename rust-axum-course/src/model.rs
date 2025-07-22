@@ -9,7 +9,7 @@ pub mod task;
 #[path = "model/ticket.rs"]
 pub mod ticket;
 
-use crate::model::store::{new_db_pool, Db};
+use crate::model::store::{new_db_pool, new_db_pool_for_test, Db};
 
 pub use self::error::{Error, Result};
 
@@ -39,6 +39,14 @@ impl ModelManager {
     /// Constructor
     pub async fn new() -> Result<Self> {
         let db = new_db_pool().await?;
+
+        Ok(ModelManager { db })
+    }
+
+    /// 创建测试环境专用的ModelManager
+    /// 使用更大的连接池以支持并发测试
+    pub async fn new_for_test() -> Result<Self> {
+        let db = new_db_pool_for_test().await?;
 
         Ok(ModelManager { db })
     }

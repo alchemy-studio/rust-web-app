@@ -31,16 +31,26 @@ pub async fn init_dev() {
 /// Initialize test environment.
 pub async fn init_test() -> ModelManager {
     
-    static INIT: OnceCell<ModelManager> = OnceCell::const_new();
+    // // 共享连接池
+    // static INIT: OnceCell<ModelManager> = OnceCell::const_new();
+    // let mm = INIT
+    //     .get_or_init(|| async { 
+    //         init_dev().await;
+    //         ModelManager::new_for_test().await.unwrap()
+    //     })
+    //     .await;
+    // mm.clone()
 
-    let mm = INIT
-        .get_or_init(|| async { 
-            init_dev().await;
-            ModelManager::new().await.unwrap()
-        })
-        .await;
+    /////////////////////////////////////////////////////////////
+    
+    // 为每个测试创建独立的ModelManager实例，避免连接池共享问题
+    static INIT: OnceCell<()> = OnceCell::const_new();
+    INIT.get_or_init(|| async {
+        init_dev().await;
+    })
+    .await;
+    ModelManager::new_for_test().await.unwrap()
 
-    mm.clone()
 }
 
 /// Seed tickets for testing.
