@@ -4,6 +4,7 @@ use tokio::sync::OnceCell;
 use tracing::info;
 use crate::model::ModelManager;
 use crate::model::ticket::{TicketBmc, TicketForCreate};
+use crate::model::task::{TaskBmc, TaskForCreate};
 use crate::ctx::Ctx;
 
 /// 初始化本地开发环境。
@@ -59,4 +60,24 @@ pub async fn seed_tickets(
     }
 
     Ok(tickets)
+}
+
+/// Seed tasks for testing.
+pub async fn seed_tasks(
+    mm: &ModelManager,
+    ctx: &Ctx,
+    titles: &[&str],
+) -> crate::Result<Vec<crate::model::task::Task>> {
+    let mut tasks = Vec::new();
+
+    for title in titles {
+        let task_fc = TaskForCreate {
+            title: title.to_string(),
+        };
+        let id = TaskBmc::create(ctx, mm, task_fc).await?;
+        let task = TaskBmc::get(ctx, mm, id).await?;
+        tasks.push(task);
+    }
+
+    Ok(tasks)
 }

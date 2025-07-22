@@ -65,7 +65,7 @@ impl TaskBmc {
     架构设计说明：上下文（Context）与安全层设计
     
     这将接收 ctx（上下文），它是我们创建的 ctx 的一部分，包含了请求此操作的用户信息。
-    在 Web 应用程序的情况下，Web 层会创建它，但关键在于 ctx 与框架（如 Axum 或其他框架）解耦。
+    在 Web 应用程序的情况下，Web 层会创建它，但关键在于 ctx 与框架（如 Axum 或其他框架）解耦合。
     这样，一旦进入模型层，它就不需要知道请求是如何发出的，它知道总是可以期待一个 ctx，
     其中包含确保操作可以执行所需的上下文信息。
     
@@ -121,6 +121,16 @@ impl TaskBmc {
            .ok_or(Error::EntityNotFound {entity: "task", id})?;
 
         Ok(task)
+    }
+
+    pub async fn list(_ctx: &Ctx, mm: &ModelManager) -> Result<Vec<Task>> {
+        let db = mm.db();
+
+        let tasks: Vec<Task> = sqlx::query_as("SELECT * FROM task ORDER BY id")
+            .fetch_all(db)
+            .await?;
+
+        Ok(tasks)
     }
 
 
@@ -234,6 +244,34 @@ mod tests {
             ),
             "EntityNotFound not matching"
         );
+        
+        Ok(())
+    }
+
+    #[serial]
+    #[tokio::test]
+    async fn test_list_ok() -> Result<()> {
+        // -- Setup & Fixtures
+        let mm = _dev_utils::init_test().await;
+        let ctx = Ctx::root_ctx();
+        let fx_titles = &["test_list_task_01", "test_list_task_02"];
+
+        // -- Exec
+        let tasks = _dev_utils::seed_tasks(&mm, &ctx, fx_titles).await?;
+        let list_tasks = TaskBmc::list(&ctx, &mm).await?;
+
+        // -- Check
+        assert!(list_tasks.len() >= 2, "Should have at least 2 tasks");
+        
+        // 验证创建的任务在列表中
+        for task in &tasks {
+            assert!(list_tasks.iter().any(|t| t.id == task.id && t.title == task.title));
+        }
+
+        // -- Clean
+        for task in tasks {
+            TaskBmc::delete(&ctx, &mm, task.id).await?;
+        }
         
         Ok(())
     }
