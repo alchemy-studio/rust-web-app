@@ -147,6 +147,11 @@ impl TaskBmc {
 #[cfg(test)]
 mod tests {
     #![allow(unused)]
+    use std::panic::resume_unwind;
+    use serial_test::serial;
+
+    use crate::_dev_utils;
+
     use super::*;
     use anyhow::Result;
 
@@ -187,10 +192,51 @@ mod tests {
         Ok(())
     }
     
-    
+    #[serial]
+    #[tokio::test]
+    async fn test_get_error_not_found() -> Result<()> {
+        // -- Setup & Fixtures
+        let mm = _dev_utils::init_test().await;
+        let ctx = Ctx::root_ctx();
+        let fx_id = 100;
 
+        // -- Exec
+        let res = TaskBmc::get(&ctx, &mm, fx_id).await;
+
+        // -- Check
+        assert!(
+            matches!(
+                res,
+                Err(Error::EntityNotFound { entity: "task", id: 100 })
+            ),
+            "EntityNotFound not matching"
+        );
+        
+        Ok(())
+    }
+
+    #[serial]
+    #[tokio::test]
+    async fn test_delete_error_not_found() -> Result<()> {
+        // -- Setup & Fixtures
+        let mm = _dev_utils::init_test().await;
+        let ctx = Ctx::root_ctx();
+        let fx_id = 100;
+
+        // -- Exec
+        let res = TaskBmc::delete(&ctx, &mm, fx_id).await;
+
+        // -- Check
+        assert!(
+            matches!(
+                res,
+                Err(Error::EntityNotFound { entity: "task", id: 100 })
+            ),
+            "EntityNotFound not matching"
+        );
+        
+        Ok(())
+    }
 }
-
-
 
 // endregion: --- Tests
