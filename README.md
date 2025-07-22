@@ -126,6 +126,10 @@ cargo watch -q -c -x "test -- --nocapture"
 
 # 使用过滤器的特定测试。
 cargo watch -q -c -x "test -p lib-core test_create -- --nocapture"
+
+# 测试task.rs中所有测试函数
+cargo watch -q -c -x "test model::task::tests -- --nocapture"
+
 ```
 
 ## 单元测试
