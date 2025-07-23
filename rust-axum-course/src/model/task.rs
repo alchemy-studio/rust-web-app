@@ -1,7 +1,7 @@
 use crate::ctx::Ctx;
 use crate::model::ModelManager;
 use crate::model::Error;
-use crate::model::base::{DbBmc, get};
+use crate::model::base::{DbBmc, create, get, list, update, delete};
 
 use serde::{ Deserialize, Serialize};
 use sqlx::FromRow;
@@ -40,7 +40,7 @@ pub struct Task {
 /// 
 /// derive 宏说明：
 /// - Deserialize: 用于从 JSON 请求反序列化（serde）
-#[derive(Deserialize)]
+#[derive(Fields, Deserialize)]
 pub struct TaskForCreate {
     pub title: String,
 }
@@ -56,7 +56,7 @@ pub struct TaskForCreate {
 /// 
 /// derive 宏说明：
 /// - Deserialize: 用于从 JSON 请求反序列化（serde）
-#[derive(Deserialize)]
+#[derive(Fields, Deserialize)]
 pub struct TaskForUpdate {
     pub title: Option<String>,
 }
@@ -106,36 +106,32 @@ impl TaskBmc {
     - 模型层职责：业务逻辑 + 权限控制（Authorization）+ 数据访问
     - 优势：模型层可以独立于 Web 框架运行，在多种服务类型中重用
     */
+    /// 创建新任务
+    /// 
+    /// # 参数
+    /// * `_ctx` - 上下文对象，包含请求相关信息
+    /// * `mm` - 模型管理器，持有数据库连接池等资源
+    /// * `task_c` - 要创建的任务数据
+    /// 
+    /// # 返回值
+    /// * `Result<i64>` - 成功时返回新创建任务的ID，失败时返回错误
+    /// 
+    /// # 实现说明
+    /// 这个方法是对 base::create 通用函数的封装，通过指定具体的泛型参数简化调用：
+    /// - `Self` 作为第一个泛型参数，指代 TaskBmc（提供表名）
+    /// - `_` 作为第二个泛型参数，让编译器自动推导类型（对应 TaskForCreate）
+    /// - 使用 `::<Self, _>` 语法显式指定部分泛型参数，让编译器推导其余部分
+    /// 
+    /// 调用 base::create 时会使用 TaskBmc::TABLE ("task") 构建 SQL 插入语句
+    /// 并将 task_c 中的字段转换为 SQL 插入语句中的列名和值
     pub async fn create(
             _ctx: &Ctx,
             mm: &ModelManager,
             task_c: TaskForCreate,) 
         -> crate::model::Result<i64> {
 
-        let db = mm.db();
+            create::<Self, _>(_ctx, mm, task_c).await
 
-        // 数据库插入操作：使用 SQLx 库执行 SQL 查询
-        // sqlx::query_as::<_, (i64,)> - 执行查询并将结果转换为指定类型
-        // 泛型参数说明：
-        //   - 第一个 _ 让编译器自动推断数据库类型（Postgres、MySql 等）
-        //   - (i64,) 指定返回结果类型为包含一个 i64 的元组，对应 SQL 中的 returning id
-        let (id,) = sqlx::query_as::<_, (i64,)>(
-            // PostgreSQL 风格的 SQL 插入语句：
-            // - INSERT INTO task (title) 向 task 表的 title 列插入数据
-            // - values ($1) 使用参数化查询，$1 是第一个绑定参数的占位符
-            // - returning id PostgreSQL 特有语法，插入后返回新生成的 id 值
-            "INSERT INTO task (title) values ($1) returning id",
-        )
-        // .bind(task_c.title) - 将 TaskForCreate 结构体中的 title 字段绑定到 SQL 中的 $1 占位符
-        // 使用参数化查询有效防止 SQL 注入攻击
-        .bind(task_c.title)
-        // .fetch_one(db) - 执行查询并期望返回恰好一行结果
-        // 会在没有结果或多个结果时返回错误
-        .fetch_one(db)
-        .await?;
-
-
-        Ok(id)
     }
 
     /// 根据ID获取任务
@@ -165,48 +161,74 @@ impl TaskBmc {
        get::<Self, Task>(ctc, mm, id).await
     }
 
+    /// 获取所有任务列表
+    /// 
+    /// # 参数
+    /// * `_ctx` - 上下文对象，包含请求相关信息
+    /// * `mm` - 模型管理器，持有数据库连接池等资源
+    /// 
+    /// # 返回值
+    /// * `Result<Vec<Task>>` - 成功时返回任务列表，失败时返回错误
+    /// 
+    /// # 实现说明
+    /// 这个方法是对 base::list 通用函数的封装，通过指定具体的泛型参数简化调用：
+    /// - `Self` 作为第一个泛型参数，指代 TaskBmc（提供表名）
+    /// - `_` 作为第二个泛型参数，让编译器自动推导类型（对应 Task）
+    /// - 使用 `::<Self, _>` 语法显式指定部分泛型参数，让编译器推导其余部分
+    /// 
+    /// 调用 base::list 时会使用 TaskBmc::TABLE ("task") 构建 SQL 查询
+    /// 并将查询结果转换为 Vec<Task> 类型返回
     pub async fn list(_ctx: &Ctx, mm: &ModelManager) -> crate::model::Result<Vec<Task>> {
-        let db = mm.db();
+        list::<Self, _>(_ctx, mm).await
 
-        let tasks: Vec<Task> = sqlx::query_as("SELECT * FROM task ORDER BY id")
-            .fetch_all(db)
-            .await?;
-
-        Ok(tasks)
     }
 
+    /// 更新指定ID的任务
+    /// 
+    /// # 参数
+    /// * `_ctx` - 上下文对象，包含请求相关信息
+    /// * `mm` - 模型管理器，持有数据库连接池等资源
+    /// * `id` - 要更新的任务ID
+    /// * `task_u` - 包含更新字段的任务数据
+    /// 
+    /// # 返回值
+    /// * `Result<()>` - 成功时返回空元组，失败时返回错误
+    /// 
+    /// # 实现说明
+    /// 这个方法是对 base::update 通用函数的封装，通过指定具体的泛型参数简化调用：
+    /// - `Self` 作为第一个泛型参数，指代 TaskBmc（提供表名）
+    /// - `_` 作为第二个泛型参数，让编译器自动推导类型（对应 TaskForUpdate）
+    /// - 使用 `::<Self, _>` 语法显式指定部分泛型参数，让编译器推导其余部分
+    /// 
+    /// 调用 base::update 时会使用 TaskBmc::TABLE ("task") 构建 SQL 更新语句
+    /// 并将 task_u 中的非空字段转换为 SQL 更新语句中的列名和值
     pub async fn update(_ctx: &Ctx, mm: &ModelManager, id: i64, task_u: TaskForUpdate) -> crate::model::Result<()> {
-        let db = mm.db();
-
-        let count = sqlx::query("UPDATE task SET title = $1 WHERE id = $2")
-            .bind(task_u.title)
-            .bind(id)
-            .execute(db)
-            .await?
-            .rows_affected();
-
-        if count == 0 {
-            return Err(Error::EntityNotFound { entity: "task", id });
-        }
-
-        Ok(())
+        update::<Self, _>(_ctx, mm, id, task_u).await
     }
 
 
+    /// 删除指定ID的任务
+    /// 
+    /// # 参数
+    /// * `_ctx` - 上下文对象，包含请求相关信息
+    /// * `mm` - 模型管理器，持有数据库连接池等资源
+    /// * `id` - 要删除的任务ID
+    /// 
+    /// # 返回值
+    /// * `Result<()>` - 成功时返回空元组，失败时返回错误
+    /// 
+    /// # 实现说明
+    /// 这个方法是对 base::delete 通用函数的封装，通过指定具体的泛型参数简化调用：
+    /// - `Self` 作为唯一的泛型参数，指代 TaskBmc（提供表名）
+    /// - 使用 `::<Self>` 语法显式指定泛型参数
+    /// - 与其他函数不同，delete 只需要一个泛型参数，因为它只执行删除操作
+    ///   不需要处理实体数据，所以不需要第二个泛型参数
+    /// 
+    /// 调用 base::delete 时会使用 TaskBmc::TABLE ("task") 构建 SQL 删除语句
+    /// 并根据提供的 id 删除对应的记录
     pub async fn delete(_ctx: &Ctx, mm:&ModelManager, id: i64) -> crate::model::Result<()> {
-        let db = mm.db();
-        
-        let count = sqlx::query("DELETE FROM task where id = $1")
-            .bind(id)
-            .execute(db)
-            .await?
-            .rows_affected();
+        delete::<Self>(_ctx, mm, id).await
 
-        if count == 0 {
-            return Err(Error::EntityNotFound { entity: "task", id })
-        }
-
-        Ok(())
     }
 
 
