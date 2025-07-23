@@ -29,7 +29,8 @@ tower-http = { version = "0.5", features = ["fs"] }
 tower-cookies = "0.10"
 # -- 数据
 # 指定 sqlx 使用 tokio 作为异步运行时，并使用 rustls 作为 TLS（加密通信）后端。
-sqlx = { version = "0.7", features = ["runtime-tokio-rustls", "postgres", "uuid", "time"] }
+sqlx = { version = "0.6", features = ["runtime-tokio-rustls", "postgres", "uuid", "time"] }
+sqlb = "0.3"
 # -- 追踪
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"]}

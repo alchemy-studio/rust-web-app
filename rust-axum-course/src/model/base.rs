@@ -3,6 +3,9 @@ use crate::model::ModelManager;
 use crate::model::{Error, Result};
 use sqlx::FromRow;
 use sqlx::postgres::PgRow;
+use sqlb::SqlBuilder;
+use sqlb::HasFields;
+use tracing::field::FieldSet;
 
 /// 数据库模型控制器（Database Business Model Controller）trait
 /// 
@@ -20,43 +23,64 @@ pub trait DbBmc {
     const TABLE: &'static str;
 }
 
-/// 通用数据库获取函数，用于根据ID获取实体数据
-/// 
-/// # 类型参数
-/// * `MC` - 模型控制器类型，必须实现 `DbBmc` trait，提供表名等元数据
-/// * `E` - 返回的实体类型，必须能从PostgreSQL查询结果行构建
-/// 
-/// # 参数
-/// * `_ctx` - 上下文对象，包含请求相关信息（如用户认证）
-/// * `mm` - 模型管理器，持有数据库连接池等资源
-/// * `id` - 要获取的实体ID
-/// 
-/// # 返回值
-/// * `Result<E>` - 成功时返回实体对象，失败时返回错误
+pub async fn create<MC, E>(_ctx: &Ctx, mm: &ModelManager, data: E) -> Result<i64>
+where
+    MC: DbBmc,
+    E: HasFields,
+{
+    let db = mm.db();
+
+    // 调用 HasFields trait 的 not_none_fields() 方法获取非空字段列表
+    // 该方法会消费 self (data) 并返回 Vec<Field<'a>> 类型的字段集合
+    // 每个 Field 包含字段名(name)和值(value)，只返回非 None 的字段
+    let fields = data.not_none_fields();
+    
+    // 使用 sqlb 构建器创建 SQL INSERT 语句
+    let (id,) = sqlb::insert()
+        .table(MC::TABLE)  // 设置表名
+        .data(fields)      // 设置要插入的数据字段列表
+                           // fields 会被转换为 SQL 插入语句中的列名和值对
+        .returning(&["id"]) // 指定插入后要返回的列
+        .fetch_one::<_, (i64,)>(db) // 执行 SQL 并获取返回的单行结果
+        .await?;           // 等待异步操作完成并处理可能的错误
+    
+    Ok(id)
+}
+
 pub async fn get<MC, E>(_ctx: &Ctx, mm: &ModelManager, id: i64) -> Result<E> 
 where
-    // MC 必须实现 DbBmc trait，这样才能访问 MC::TABLE 常量
-    // 在 TaskBmc::get 调用时，MC 被指定为 Self（即 TaskBmc）
     MC: DbBmc,
-    // `for<'r>` 是高阶生命周期语法（Higher-Ranked Trait Bounds）
-    // 表示对于任何生命周期 'r，类型 E 都必须实现 FromRow<'r, PgRow> trait
-    // 这允许从数据库查询结果行直接构建类型 E 的实例
-    // 可以通过 #[derive(sqlx::FromRow)] 或手动实现此trait
-    // 在 TaskBmc::get 调用时，E 被指定为 Task
     E: for<'r> FromRow<'r, PgRow> + Unpin + Send,
+    E: HasFields,
 {
        let db = mm.db();
 
-       // 构建 SQL 查询语句，使用 MC::TABLE 作为表名
-       // 这里的 MC::TABLE 会根据泛型参数的具体类型而变化
-       // 例如：当 MC 是 TaskBmc 时，MC::TABLE 就是 "task"
-       let sql = format!("SELECT * FROM {} WHERE id = $1", MC::TABLE);
-       let entity: E = sqlx::query_as(&sql)
-           .bind(id)
+       //let sql = format!("SELECT id, title, description FROM {} WHERE id = $1", MC::TABLE);
+       let entity: E = sqlb::select()
+           .table(MC::TABLE) 
+           .columns(E::field_names())
+           .and_where("id", "=", id)
            .fetch_optional(db)
            .await?
            .ok_or(Error::EntityNotFound {entity: MC::TABLE, id})?;
 
-
         Ok(entity)
+}
+
+pub async fn list<MC, E>(_ctx: &Ctx, mm: &ModelManager) -> Result<Vec<E>> 
+where
+    MC: DbBmc,
+    E: for<'r> FromRow<'r, PgRow> + Unpin + Send,
+    E: HasFields,
+{
+       let db = mm.db();
+
+       let entities: Vec<E> = sqlb::select()
+           .table(MC::TABLE) 
+           .columns(E::field_names())
+           .order_by("id")
+           .fetch_all(db)
+           .await?;
+
+        Ok(entities)
 }

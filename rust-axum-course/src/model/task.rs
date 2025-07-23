@@ -5,6 +5,7 @@ use crate::model::base::{DbBmc, get};
 
 use serde::{ Deserialize, Serialize};
 use sqlx::FromRow;
+use sqlb::Fields;
 
 /// 完整的任务数据模型
 /// 
@@ -20,10 +21,13 @@ use sqlx::FromRow;
 /// - Clone: 支持克隆操作
 /// - FromRow: 用于从数据库行转换（sqlx）
 /// - Serialize: 用于序列化为 JSON 响应（serde）
-#[derive(Debug, Clone, FromRow, Serialize)]
+#[derive(Debug, Clone, Fields, FromRow, Serialize)]
 pub struct Task {
     pub id: i64,
     pub title: String,
+    // #[field(name = "description")]
+    // #[sqlx(rename = "description")]
+    pub desc: String,
 }
 
 /// 创建任务时的数据模型
