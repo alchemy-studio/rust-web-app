@@ -1,5 +1,7 @@
 // region: --- Modules
 
+#[path = "model/base.rs"]
+mod base;
 #[path = "model/error.rs"]
 mod error;
 #[path = "model/store.rs"]

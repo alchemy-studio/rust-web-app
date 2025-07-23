@@ -1,6 +1,8 @@
 use crate::ctx::Ctx;
 use crate::model::ModelManager;
 use crate::model::Error;
+use crate::model::base::{DbBmc, get};
+
 use serde::{ Deserialize, Serialize};
 use sqlx::FromRow;
 
@@ -56,8 +58,30 @@ pub struct TaskForUpdate {
 }
 
 
-/// BMC
+/// 任务模型控制器（Task Business Model Controller）
+/// 
+/// 负责处理任务实体的数据库操作和业务逻辑
+/// 实现了 DbBmc trait，提供表名等元数据
+/// 
+/// # 设计说明
+/// - 这是一个无状态的结构体，仅作为命名空间使用
+/// - 所有方法都是静态方法，通过 TaskBmc::method() 调用
+/// - 遵循业务模型控制器模式，集中管理任务相关的数据操作
 pub struct TaskBmc;
+
+/// 为 TaskBmc 实现 DbBmc trait
+/// 
+/// 通过实现 DbBmc trait，TaskBmc 可以：
+/// 1. 提供表名常量，用于构建 SQL 查询
+/// 2. 作为泛型参数传递给通用数据库函数（如 base::get）
+/// 
+/// # 实现说明
+/// - TABLE 常量值为 "task"，对应数据库中的任务表
+/// - 在调用 base::get::<Self, Task>() 时，Self 指代 TaskBmc
+/// - 这使得通用函数能够访问 TaskBmc::TABLE 构建正确的 SQL 查询
+impl DbBmc for TaskBmc {
+    const TABLE: &'static str = "task";
+}
 
 impl TaskBmc {
     /*
@@ -110,16 +134,31 @@ impl TaskBmc {
         Ok(id)
     }
 
-    pub async fn get(_ctc: &Ctx, mm:&ModelManager, id: i64) -> crate::model::Result<Task> {
-       let db = mm.db();
-
-       let task: Task = sqlx::query_as("SELECT * FROM task WHERE id = $1")
-           .bind(id)
-           .fetch_optional(db)
-           .await?
-           .ok_or(Error::EntityNotFound {entity: "task", id})?;
-
-        Ok(task)
+    /// 根据ID获取任务
+    /// 
+    /// # 参数
+    /// * `ctc` - 上下文对象，包含请求相关信息
+    /// * `mm` - 模型管理器，持有数据库连接池等资源
+    /// * `id` - 要获取的任务ID
+    /// 
+    /// # 返回值
+    /// * `Result<Task>` - 成功时返回任务对象，失败时返回错误
+    /// 
+    /// # 实现说明
+    /// 这个方法是对 base::get 通用函数的封装，通过指定具体的泛型参数简化调用：
+    /// - `Self` 作为第一个泛型参数，指代 TaskBmc（提供表名）
+    /// - `Task` 作为第二个泛型参数，指定返回的实体类型
+    /// - 涡轮鱼语法 `::<Self, Task>` 显式指定泛型参数
+    /// 
+    /// 调用 base::get 时会使用 TaskBmc::TABLE ("task") 构建 SQL 查询
+    /// 并将查询结果转换为 Task 类型返回
+    pub async fn get(ctc: &Ctx, mm:&ModelManager, id: i64) -> crate::model::Result<Task> {
+       // 调用 base 模块中的通用 get 函数，显式指定泛型参数
+       // - Self 对应 base::get 中的 MC 参数，指代 TaskBmc
+       // - Task 对应 base::get 中的 E 参数，指定返回类型
+       // 这样 base::get 函数就能使用 TaskBmc::TABLE 构建查询
+       // 并将结果转换为 Task 类型返回
+       get::<Self, Task>(ctc, mm, id).await
     }
 
     pub async fn list(_ctx: &Ctx, mm: &ModelManager) -> crate::model::Result<Vec<Task>> {
