@@ -84,3 +84,51 @@ where
 
         Ok(entities)
 }
+
+pub async fn update<MC, E>(_ctx: &Ctx, mm: &ModelManager, id: i64, data: E) -> Result<()>
+where
+    MC: DbBmc,
+    E: HasFields,
+{
+    let db = mm.db();
+
+    // 调用 HasFields trait 的 not_none_fields() 方法获取非空字段列表
+    // 该方法会消费 self (data) 并返回 Vec<Field<'a>> 类型的字段集合
+    // 每个 Field 包含字段名(name)和值(value)，只返回非 None 的字段
+    let fields = data.not_none_fields();
+    
+    // 使用 sqlb 构建器创建 SQL INSERT 语句
+    let count = sqlb::update()
+        .table(MC::TABLE)  // 设置表名
+        .and_where("id", "=", id)
+        .data(fields)      // 设置要插入的数据字段列表
+                           // fields 会被转换为 SQL 插入语句中的列名和值对
+        .exec(db) // 执行 SQL 并获取返回的单行结果
+        .await?;           // 等待异步操作完成并处理可能的错误
+    
+    if count == 0 {
+        Err(Error::EntityNotFound { entity: MC::TABLE, id })
+    } else {
+        Ok(())
+    }
+}
+
+pub async fn delete<MC>(_ctx: &Ctx, mm: &ModelManager, id: i64) -> Result<()>
+where
+    MC: DbBmc,
+{
+    let db = mm.db();
+
+    let count = sqlb::delete()
+    .table(MC::TABLE)
+    .and_where("id", "=", id)
+    .exec(db)
+    .await?;
+
+    if count == 0 {
+        Err(Error::EntityNotFound { entity: MC::TABLE, id })
+    } else {
+        Ok(())
+    }
+
+}
