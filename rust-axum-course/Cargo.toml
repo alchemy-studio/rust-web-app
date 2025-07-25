@@ -34,6 +34,11 @@ sqlb = "0.3"
 # -- 追踪
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"]}
+# -- Crypt & Encoding
+rand = "0.8"
+hmac = "0.12"
+sha2 = "0.10"
+base64-url = "2"
 # -- 其他
 lazy-regex = "3"
 strum_macros = "0.25"
