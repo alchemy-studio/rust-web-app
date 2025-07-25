@@ -2,6 +2,8 @@
 
 #[path = "crypt/error.rs"]
 mod error;
+#[path = "crypt/pwd.rs"]
+mod pwd;
 
 pub use self::error::{Error, Result};
 
