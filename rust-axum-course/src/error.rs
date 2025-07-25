@@ -32,6 +32,7 @@ pub enum Error {
 	// -- 配置
 	/// 缺少环境变量错误，当必要的环境变量未设置时发生
 	ConfigMissingEnv(&'static str),
+	ConfigWrongFormat(&'static str),
 
 	// -- 模型错误。
 	/// 票据删除失败错误，当尝试删除不存在的票据时发生
