@@ -10,6 +10,8 @@ mod store;
 pub mod task;
 #[path = "model/ticket.rs"]
 pub mod ticket;
+#[path = "model/user.rs"]
+pub mod user;
 
 use crate::model::store::{new_db_pool, new_db_pool_for_test, Db};
 
