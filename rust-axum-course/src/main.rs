@@ -29,6 +29,7 @@ mod log;
 #[path = "model.rs"]
 mod model;
 mod web;
+mod utils;
 
 // #[cfg(test)] // 在早期开发期间注释掉。
 pub mod _dev_utils;
