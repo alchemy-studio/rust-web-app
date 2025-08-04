@@ -9,6 +9,17 @@ pub enum Error {
     // Key
     KeyFailHmac,
 
+    // Pwd
+    PwdNotMatching,
+
+    // Token
+    TokenInvalidFormat,
+    TokenCannotDecodeIdent,
+    TokenCannotDecodeExp,
+    TokenSignatureNotMatching,
+    TokenExpNotIso,
+    TokenExpired,
+
 }
 
 // region: --- Error Boilerplate
