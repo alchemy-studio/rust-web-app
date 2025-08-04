@@ -16,6 +16,7 @@ pub fn now_utc() -> OffsetDateTime {
     OffsetDateTime::now_utc()
 }
 
+// #[inline(always)]
 pub fn format_time(time: OffsetDateTime) -> String {
     time.format(&Rfc3339).unwrap() // TODO: need to check if safe.
 }
@@ -31,3 +32,21 @@ pub fn parse_uct(moment: &str) -> Result<OffsetDateTime> {
 }
 
 // endregion: --- Time
+
+
+// region: --- Base64
+
+pub fn b64u_encode(content: &str) -> String {
+    base64_url::encode(content)
+}
+
+pub fn b64u_decode(b64u: &str) -> Result<String> {
+    let decoded_string = base64_url::decode(b64u)
+        .ok()
+        .and_then(|r| String::from_utf8(r).ok())
+        .ok_or(Error::FailToB64uDecode)?;
+    
+    Ok(decoded_string)
+}
+
+// endregion: --- Base64
