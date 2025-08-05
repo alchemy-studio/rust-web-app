@@ -282,7 +282,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    A[用户登录请求] --> B[routes_login.rs::api_login]
+    A[用户登录请求] --> B[routes_login.rs::api_login_handler]
     B --> C[验证用户凭据]
     C --> D[创建认证令牌]
     D --> E[设置AUTH_TOKEN cookie]

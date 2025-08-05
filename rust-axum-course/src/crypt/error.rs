@@ -4,7 +4,7 @@ use std::fmt;
 
 pub type Result<T> = core::result::Result<T, Error>;
 
-#[derive(Debug, Serialize)]
+#[derive(Clone, Debug, Serialize)]
 pub enum Error {
     // Key
     KeyFailHmac,

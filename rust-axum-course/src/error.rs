@@ -41,6 +41,8 @@ pub enum Error {
 
 	/// Model layer error
 	Model(crate::model::Error),
+	/// Crypt layer error
+	Crypt(crate::crypt::Error),
 }
 
 // region:    --- 错误样板代码
@@ -60,6 +62,12 @@ impl std::error::Error for Error {}
 impl From<crate::model::Error> for Error {
 	fn from(val: crate::model::Error) -> Self {
 		Self::Model(val)
+	}
+}
+
+impl From<crate::crypt::Error> for Error {
+	fn from(val: crate::crypt::Error) -> Self {
+		Self::Crypt(val)
 	}
 }
 
