@@ -27,7 +27,7 @@ async fn api_login_handler(
 	debug!(" {:<12} - api_login_handler", "HANDLER");
 
 	// TODO: 实现真实的数据库/认证逻辑。
-	if payload.username != "demo1" || payload.pwd != "welcome" {
+	if payload.username != "demo1" || payload.pwd != "*" {
 		return Err(Error::LoginFail);
 	}
 

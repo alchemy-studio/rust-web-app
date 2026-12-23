@@ -5,5 +5,5 @@ DROP DATABASE IF EXISTS app_db;
 DROP USER IF EXISTS app_user;
 
 -- 仅开发环境 - 仅开发环境密码 (用于本地开发和单元测试)。
-CREATE USER app_user PASSWORD 'dev_only_pwd';
+CREATE USER app_user PASSWORD '*';
 CREATE DATABASE app_db owner app_user ENCODING = 'UTF-8';

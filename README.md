@@ -55,7 +55,7 @@ src/
 ```sh
 # 启动 postgresql 服务器 docker 镜像：
 docker run --rm --name pg -p 5432:5432 \
-   -e POSTGRES_PASSWORD=welcome \
+   -e POSTGRES_PASSWORD=* \
    postgres:17
 
 # （可选）在 pg 上启动 psql 终端。

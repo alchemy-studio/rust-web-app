@@ -17,14 +17,14 @@ RUST_LOG="rust_web_app=debug"
 
 ## -- Secrets
 # Keys and passwords below are for localhost dev ONLY.
-# e.g., "welcome" type of passwords.
+# e.g., "*" type of passwords.
 # i.e., Encryption not needed.
 
-SERVICE_DB_URL="postgresql://app_user:dev_only_pwd@localhost/app_db"
-DATABASE_URL="postgresql://app_user:dev_only_pwd@localhost/app_db"
+SERVICE_DB_URL="postgresql://app_user:*@localhost/app_db"
+DATABASE_URL="postgresql://app_user:*@localhost/app_db"
 
-SERVICE_PWD_KEY="8mEdwxZQcXEnStueDGlWqUOsvk8QfizYlYN0RR2Ij7zHDndzbOX-hwNTLkyFVp_m0lQF2Ie_LtdlDbjkNsEFOw"
-SERVICE_TOKEN_KEY="fIbIz0vaW7nVuR-Fmsx_fbEmYgiGwX73z7-6YPjHhTyNt3xA6UlULy8DNZ_ATCNy1R5DNO2uGAbhHpyWvgdc2Q"
+SERVICE_PWD_KEY="*"
+SERVICE_TOKEN_KEY="*"
 SERVICE_TOKEN_DURATION_SEC="1800" # 30 minutes
 
 ## -- ConfigMap
