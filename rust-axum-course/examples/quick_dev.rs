@@ -15,7 +15,7 @@ async fn main() -> Result<()> {
 		"/api/login",
 		json!({
 			"username": "demo1",
-			"pwd": "welcome"
+			"pwd": "*"
 		}),
 	);
 	req_login.await?.print().await?;

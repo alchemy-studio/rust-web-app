@@ -8,8 +8,8 @@ use std::fs;
 type Db = Pool<Postgres>;
 
 // 注意: 硬编码以防止部署系统数据源更新。
-const PG_DEV_POSTGRES_URL: &str = "postgres://postgres:welcome@localhost/postgres";
-const PG_DEV_APP_URL: &str = "postgres://app_user:dev_only_pwd@localhost/app_db";
+const PG_DEV_POSTGRES_URL: &str = "postgres://postgres:*@localhost/postgres";
+const PG_DEV_APP_URL: &str = "postgres://app_user:*@localhost/app_db";
 
 // sql 文件
 const SQL_RECREATE_DB: &str = "sql/dev_initial/00-recreate-db.sql";
